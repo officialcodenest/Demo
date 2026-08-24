@@ -1,0 +1,15 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    match /products/public/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
+    match /products/private/{productId}/{allPaths=**} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+    match /users/{uid}/{allPaths=**} { allow read, write: if signedIn() && request.auth.uid == uid; }
+    match /blog/{allPaths=**} { allow read: if true; allow write: if isAdmin(); }
+    match /support/{uid}/{allPaths=**} { allow read, write: if isAdmin() || (signedIn() && request.auth.uid == uid); }
+  }
+}

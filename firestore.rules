@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function immutable(field) { return request.resource.data[field] == resource.data[field]; }
+
+    match /products/{productId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /users/{uid} {
+      allow read, update: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid);
+      allow delete: if isAdmin();
+    }
+    match /cart/{uid} { allow read, write: if isOwner(uid); }
+    match /wishlist/{uid} { allow read, write: if isOwner(uid); }
+    match /addresses/{uid} { allow read, write: if isOwner(uid); }
+    match /orders/{orderId} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid && request.resource.data.paymentStatus == 'pending';
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid && immutable('userId') && immutable('paymentStatus') && immutable('total'));
+      allow delete: if isAdmin();
+    }
+    match /downloads/{downloadId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+    match /licenses/{licenseId} { allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid); allow write: if isAdmin(); }
+    match /reviews/{reviewId} {
+      allow read: if resource.data.status == 'approved' || isAdmin();
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+    }
+    match /coupons/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /supportTickets/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+    }
+    match /contactSubmissions/{id} { allow create: if true; allow read, update, delete: if isAdmin(); }
+    match /blogPosts/{id} { allow read: if resource.data.status == 'published' || isAdmin(); allow write: if isAdmin(); }
+    match /settings/{id} { allow read: if true; allow write: if isAdmin(); }
+  }
+}

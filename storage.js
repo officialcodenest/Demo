@@ -1,0 +1,3 @@
+import { storage, firebase, firebaseConfigured } from './firebase.js';
+export function uploadPrivateFile(file,productId,onProgress=()=>{}){if(!firebaseConfigured) return Promise.reject(new Error('Firebase Storage is not configured'));const task=firebase.uploadBytesResumable(firebase.ref(storage,`products/private/${productId}/${file.name}`),file);return new Promise((resolve,reject)=>{task.on('state_changed',s=>onProgress(Math.round(s.bytesTransferred/s.totalBytes*100)),reject,async()=>resolve(await firebase.getDownloadURL(task.snapshot.ref)));});}
+export function canDownload(order,user,productId){return Boolean(user && order && order.paymentStatus==='paid' && order.items?.some(i=>i.id===productId));}

@@ -1,0 +1,1 @@
+@media (max-width:740px) { .hide-mobile { display:none !important; } .mobile-full { width:100%; } .form-grid { grid-template-columns:1fr; } .form-grid .full { grid-column:auto; } }
